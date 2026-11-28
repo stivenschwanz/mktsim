@@ -112,4 +112,14 @@ The API accepts LLM runs at `POST /simulate/llm` with a JSON object containing
 most 5,000 possible buyer decisions. The server stops scheduling model
 calls after approximately 25 seconds. Each call has a five-second network
 timeout. Set `MKTSIM_OLLAMA_URL` on the API process to override
-`http://127.0.0.1:11434`. GitHub Pages uses the browser's rule-based simulator.
+`http://127.0.0.1:11434`. GitHub Pages also supports local browser inference through WebLLM.
+
+## Browser LLM on GitHub Pages
+
+Select **Browser LLM-generated rules** or **Live browser LLM decisions**
+under **Buyer behavior**. The rule-based mode remains available. Browser LLM
+mode requires WebGPU and downloads the Qwen2.5 0.5B model and runtime assets
+on the first run. Inference runs in the browser. FastAPI, Ollama, and API keys
+are unnecessary for the static site. Browser traces are specific to the
+browser engine. The FastAPI replay endpoint accepts traces from the Python
+engine.

@@ -51,13 +51,37 @@ function percentile(sorted: number[], fraction: number) {
   return sorted[lower] + (position - lower) * (sorted[upper] - sorted[lower]);
 }
 
-export function simulateInBrowser(input: unknown): Result {
+export type BuyerAction = "buy" | "wait" | "exit";
+export type BuyerObservation = {
+  round: number;
+  step: number;
+  steps: number;
+  budget_cents: number;
+  asking_price_cents: number;
+};
+
+export function ruleBasedDecision(observation: BuyerObservation): BuyerAction {
+  return observation.budget_cents >= observation.asking_price_cents ? "buy" : "wait";
+}
+
+export function parseExperiment(input: unknown) {
   const parsed = experiment.safeParse(input);
   if (!parsed.success) {
     throw new Error(parsed.error.issues.map(({ path, message }) => path.join(".") + " — " + message).join("\n"));
   }
-  const { scenario, seed, rounds } = parsed.data;
-  const random = randomIndex(seed);
+  return parsed.data;
+}
+
+type Experiment = ReturnType<typeof parseExperiment>;
+
+export function* simulateMarket(
+  input: Experiment,
+  pairedRounds = false,
+  externalDecisions = false,
+): Generator<BuyerObservation, Result, BuyerAction> {
+  const { scenario, seed, rounds } = input;
+  const seedForRound = randomIndex(seed);
+  let random = seedForRound;
   const price = ({ minimum, maximum }: z.output<typeof range>) => {
     const cents = Math.round(minimum * 100);
     return cents + random(Math.round(maximum * 100) - cents + 1);
@@ -66,6 +90,7 @@ export function simulateInBrowser(input: unknown): Result {
   const distributions = scenario.metrics.map((metric) => ({ metric, samples: [] as number[] }));
 
   for (let round = 0; round < rounds; round++) {
+    if (pairedRounds) random = randomIndex(seedForRound(2147483646));
     let buyers = Array.from({ length: scenario.buyers.count }, () => price(scenario.buyers.willingness_to_pay));
     const sellers = Array.from({ length: scenario.sellers.count }, () => ({
       price: price(scenario.sellers.asking_price),
@@ -87,7 +112,11 @@ export function simulateInBrowser(input: unknown): Result {
         const index = randomMatching ? random(sellers.length) : sellers.length - 1;
         const seller = sellers[index];
         attempts++;
-        if (budget < seller.price) {
+        const action = externalDecisions
+          ? yield { round: round + 1, step: step + 1, steps: scenario.rules.steps, budget_cents: budget, asking_price_cents: seller.price }
+          : budget >= seller.price ? "buy" : "wait";
+        if (action === "exit") continue;
+        if (action !== "buy" || budget < seller.price) {
           remaining.push(budget);
           continue;
         }
@@ -114,7 +143,7 @@ export function simulateInBrowser(input: unknown): Result {
   }
 
   return {
-    experiment: parsed.data,
+    experiment: input,
     distributions: distributions.map(({ metric, samples }) => {
       const ordered = [...samples].sort((a, b) => a - b);
       return {
@@ -127,4 +156,11 @@ export function simulateInBrowser(input: unknown): Result {
       };
     }),
   };
+}
+
+
+export function simulateInBrowser(input: unknown, pairedRounds = false): Result {
+  const result = simulateMarket(parseExperiment(input), pairedRounds).next();
+  if (!result.done) throw new Error("Unexpected external decision.");
+  return result.value;
 }

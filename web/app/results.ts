@@ -32,3 +32,14 @@ export function histogram(samples: number[], buckets = 12) {
   }
   return { min, max, counts };
 }
+
+
+export type Comparison = {
+  baseline: Result;
+  simulation: Result;
+  trace: unknown;
+  model_calls: number;
+  failed_model_calls: number;
+  fallback_rate: number;
+  elapsed_seconds: number;
+};

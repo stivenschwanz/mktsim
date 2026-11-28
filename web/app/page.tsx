@@ -1,19 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { type Distribution, type Result, formatMetric, histogram } from "./results";
+import { type Comparison, type Distribution, type Result, formatMetric, histogram } from "./results";
 
 const staticSimulation = process.env.NEXT_PUBLIC_STATIC_SIMULATION === "1";
-
-type Comparison = {
-  baseline: Result;
-  simulation: Result;
-  trace: unknown;
-  model_calls: number;
-  failed_model_calls: number;
-  fallback_rate: number;
-  elapsed_seconds: number;
-};
 
 async function request(operation: string, body?: string) {
   if (staticSimulation) {
@@ -64,6 +54,7 @@ export default function Home() {
   const [results, setResults] = useState<Result[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [progress, setProgress] = useState("");
   const [mode, setMode] = useState("rules");
   const [model, setModel] = useState("qwen2.5:1.5b");
   const [comparison, setComparison] = useState<Comparison>();
@@ -83,6 +74,7 @@ export default function Home() {
   async function act(operation: "example" | "simulate") {
     setBusy(operation);
     setError("");
+    setProgress("");
     try {
       if (operation === "example") {
         setDraft(JSON.stringify(await request(operation), null, 2));
@@ -93,10 +85,17 @@ export default function Home() {
         } catch {
           throw new Error("The scenario contains invalid JSON.");
         }
-        if (!staticSimulation && mode !== "rules") {
-          const result: Comparison = await request("simulate/llm", JSON.stringify({
-            experiment, mode, model: model.trim(),
-          }));
+        if (mode === "generated" || mode === "live") {
+          let result: Comparison;
+          if (staticSimulation) {
+            setProgress("Preparing browser model…");
+            const { runBrowserLlm } = await import("./browser-llm");
+            result = await runBrowserLlm(experiment, mode, setProgress);
+          } else {
+            result = await request("simulate/llm", JSON.stringify({
+              experiment, mode, model: model.trim(),
+            }));
+          }
           setComparison(result);
           setResults([result.simulation, result.baseline]);
         } else {
@@ -121,29 +120,31 @@ export default function Home() {
           <label htmlFor="scenario">JSON configuration</label>
           <textarea id="scenario" value={draft} onChange={(event) => setDraft(event.target.value)}
             placeholder="Load the buying and selling example or paste your own scenario." spellCheck={false} />
-          {!staticSimulation && (
-            <div className="behavior">
+          <div className="behavior">
               <label htmlFor="buyer-behavior">Buyer behavior</label>
               <select id="buyer-behavior" value={mode} disabled={!!busy}
                 onChange={(event) => setMode(event.target.value)}>
                 <option value="rules">Rule-based</option>
-                <option value="generated">Ollama-generated rules</option>
-                <option value="live">Live Ollama decisions</option>
+                <option value="generated">{staticSimulation ? "Browser LLM-generated rules" : "Ollama-generated rules"}</option>
+                <option value="live">{staticSimulation ? "Live browser LLM decisions" : "Live Ollama decisions"}</option>
               </select>
               {mode !== "rules" && <>
-                <label htmlFor="ollama-model">Ollama model</label>
-                <input id="ollama-model" value={model} disabled={!!busy}
-                  onChange={(event) => setModel(event.target.value)} />
-                <p className="muted">Use up to 5,000 possible buyer decisions. Live mode requests up to 10 model decisions per run.</p>
+                {staticSimulation ? (
+                  <p className="muted">Runs on this device with WebGPU. The first run downloads the Qwen model.</p>
+                ) : <>
+                  <label htmlFor="ollama-model">Ollama model</label>
+                  <input id="ollama-model" value={model} disabled={!!busy}
+                    onChange={(event) => setModel(event.target.value)} />
+                </>}
+                <p className="muted">Use up to 5,000 possible buyer decisions. Try setting rounds to 2. Live mode requests up to 10 model decisions per run.</p>
               </>}
-            </div>
-          )}
+          </div>
           <div className="actions">
             <button type="button" disabled={!!busy} onClick={() => void act("example")}>Load example</button>
-            <button type="button" className="primary" disabled={!!busy || !draft.trim() || (mode !== "rules" && !model.trim())}
+            <button type="button" className="primary" disabled={!!busy || !draft.trim() || (!staticSimulation && mode !== "rules" && !model.trim())}
               onClick={() => void act("simulate")}>Simulate</button>
           </div>
-          {busy && <p role="status">{busy === "simulate" ? "Running simulation…" : "Loading scenario…"}</p>}
+          {busy && <p role="status">{progress || (busy === "simulate" ? "Running simulation…" : "Loading scenario…")}</p>}
           {error && <p role="alert" className="error">{error}</p>}
         </section>
         <section className="output" aria-labelledby="results-title" aria-live="polite">
@@ -162,7 +163,7 @@ export default function Home() {
           {results.map((result, index) =>
             <div className="run" key={index}>
               <h3>{result.experiment.scenario.name}</h3>
-              <p className="muted">{(comparison ? ["Ollama buyer policy", "Rule-based baseline"] : ["Latest run", "Previous run"])[index]} · {result.experiment.rounds} {result.experiment.rounds === 1 ? "round" : "rounds"} · seed {result.experiment.seed}</p>
+              <p className="muted">{(comparison ? [staticSimulation ? "Browser LLM buyer policy" : "Ollama buyer policy", "Rule-based baseline"] : ["Latest run", "Previous run"])[index]} · {result.experiment.rounds} {result.experiment.rounds === 1 ? "round" : "rounds"} · seed {result.experiment.seed}</p>
               <div className="metrics">{result.distributions.map((series) =>
                 <MetricCard key={series.metric.name} series={series} />)}</div>
             </div>)}
