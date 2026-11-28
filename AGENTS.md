@@ -1,5 +1,5 @@
 # Project Overview & Goals
-- **Purpose:** Create a multi-agent tool to evaluate a business model through Monte Carlo simulations. At each Monte Carlo simulation, the players (agents) interact over time to simulate transactions. The business model must be specified in terms of contextual rules. The agents population must be described textually in terms of behavior shapping parameter ranges. The evaluation metrics must be specified in pseudo-code.
+- **Purpose:** Create a multi-agent tool to evaluate a business model through Monte Carlo simulations. At each Monte Carlo simulation, the players (agents) interact over time to simulate transactions. The business model must be specified in terms of contextual rules. The agents population must be described textually in terms of behavior shaping parameter ranges. The evaluation metrics must be specified in pseudo-code.
 - **Tech Stack:** Python 3.12 / TypeScript, FastAPI / Next.js
 
 # Target Directory Structure
