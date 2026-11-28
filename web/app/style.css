@@ -1,0 +1,37 @@
+:root {
+  color-scheme: dark;
+  --ink: #eaf0e9;
+  --muted: #a7b6ad;
+  --line: #344840;
+  --panel: #172721;
+  --accent: #b4ed83;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f1c17; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1440px; padding: 42px clamp(18px, 5vw, 72px); margin: auto; }
+header { border-bottom: 1px solid var(--line); padding-bottom: 24px; margin-bottom: 28px; }
+.brand { margin: 0; color: var(--accent); font: 700 .8rem ui-monospace, monospace; letter-spacing: .22em; }
+h1 { margin: 8px 0 0; font-size: clamp(2.25rem, 6vw, 4.6rem); line-height: 1.05; letter-spacing: -.06em; }
+h2, h3, h4 { margin: 0; }
+.workspace { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 24px; align-items: start; }
+.editor, .output { border: 1px solid var(--line); border-radius: 16px; padding: 22px; background: var(--panel); }
+label { display: block; margin: 16px 0 6px; color: var(--muted); }
+textarea { width: 100%; min-height: 330px; resize: vertical; border: 1px solid var(--line); border-radius: 9px; background: #101c18; color: var(--ink); padding: 12px; font: .84rem/1.55 ui-monospace, monospace; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+button { padding: 9px 13px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: transparent; font: inherit; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #10200e; font-weight: 700; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted, .axis, dt, .empty { color: var(--muted); }
+.run { margin-top: 20px; }
+.run > p { margin: 2px 0 12px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 10px; }
+.metric { padding: 12px; border-radius: 10px; background: #10201a; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.mean { margin-top: 6px; font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+.histogram { display: flex; align-items: end; gap: 3px; height: 54px; margin: 12px 0 4px; border-bottom: 1px solid var(--line); }
+.histogram span { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; }
+.axis, .percentiles { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .75rem; }
+.percentiles { margin: 12px 0 0; }
+dd { margin: 0; }
+.error { white-space: pre-wrap; color: #ffbcae; }
+@media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } }
