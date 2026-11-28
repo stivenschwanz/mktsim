@@ -40,6 +40,7 @@ export type Comparison = {
   trace: unknown;
   model_calls: number;
   failed_model_calls: number;
+  provider_error?: string;
   fallback_rate: number;
   elapsed_seconds: number;
 };

@@ -26,6 +26,7 @@ export async function compareBrowserPolicies(
   input: ReturnType<typeof parseLlmExperiment>,
   mode: LlmMode,
   complete: Complete,
+  model = browserModel,
 ): Promise<Comparison> {
   const start = performance.now();
   const profile = JSON.stringify(input.scenario.buyers);
@@ -79,7 +80,7 @@ export async function compareBrowserPolicies(
   return {
     baseline,
     simulation: next.value,
-    trace: { engine: "browser-v1", model: browserModel, mode, experiment: input, generated_policy: generated, decisions },
+    trace: { engine: "browser-v1", model, mode, experiment: input, generated_policy: generated, decisions },
     model_calls: calls,
     failed_model_calls: failures,
     fallback_rate: fallbacks / Math.max(decisions.length, 1),

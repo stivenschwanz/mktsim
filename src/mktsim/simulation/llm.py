@@ -19,6 +19,7 @@ LIVE_TIMEOUT_SECONDS = 25
 class LlmExperiment(Specification):
     experiment: Experiment
     mode: Literal["generated", "live"]
+    provider: Literal["ollama", "cloud"] = "ollama"
     model: str = Field(min_length=1, max_length=100)
     max_calls: int = Field(default=10, ge=1, le=50)
 

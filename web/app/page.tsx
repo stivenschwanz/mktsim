@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { type Comparison, type Distribution, type Result, formatMetric, histogram } from "./results";
 
 const staticSimulation = process.env.NEXT_PUBLIC_STATIC_SIMULATION === "1";
@@ -56,7 +56,13 @@ export default function Home() {
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
   const [mode, setMode] = useState("rules");
-  const [model, setModel] = useState("qwen2.5:1.5b");
+  const [provider, setProvider] = useState<"local" | "cloud">("local");
+  const [ollamaModel, setOllamaModel] = useState("qwen2.5:1.5b");
+  const [cloudModel, setCloudModel] = useState("");
+  const [cloudUrl, setCloudUrl] = useState("");
+  const cloudKey = useRef<HTMLInputElement>(null);
+  const [comparisonLabel, setComparisonLabel] = useState("");
+  const model = provider === "cloud" ? cloudModel : ollamaModel;
   const [comparison, setComparison] = useState<Comparison>();
 
   function downloadTrace() {
@@ -87,15 +93,24 @@ export default function Home() {
         }
         if (mode === "generated" || mode === "live") {
           let result: Comparison;
-          if (staticSimulation) {
+          if (staticSimulation && provider === "cloud") {
+            setProgress("Calling the cloud model…");
+            const { runBrowserCloud } = await import("./browser-cloud");
+            result = await runBrowserCloud(experiment, mode, {
+              baseUrl: cloudUrl,
+              apiKey: cloudKey.current?.value ?? "",
+              model,
+            });
+          } else if (staticSimulation) {
             setProgress("Preparing browser model…");
             const { runBrowserLlm } = await import("./browser-llm");
             result = await runBrowserLlm(experiment, mode, setProgress);
           } else {
             result = await request("simulate/llm", JSON.stringify({
-              experiment, mode, model: model.trim(),
+              experiment, mode, provider: provider === "local" ? "ollama" : "cloud", model: model.trim(),
             }));
           }
+          setComparisonLabel(provider === "cloud" ? "Cloud LLM buyer policy" : staticSimulation ? "Browser LLM buyer policy" : "Ollama buyer policy");
           setComparison(result);
           setResults([result.simulation, result.baseline]);
         } else {
@@ -125,23 +140,37 @@ export default function Home() {
               <select id="buyer-behavior" value={mode} disabled={!!busy}
                 onChange={(event) => setMode(event.target.value)}>
                 <option value="rules">Rule-based</option>
-                <option value="generated">{staticSimulation ? "Browser LLM-generated rules" : "Ollama-generated rules"}</option>
-                <option value="live">{staticSimulation ? "Live browser LLM decisions" : "Live Ollama decisions"}</option>
+                <option value="generated">LLM-generated rules</option>
+                <option value="live">Live LLM decisions</option>
               </select>
               {mode !== "rules" && <>
-                {staticSimulation ? (
-                  <p className="muted">Runs on this device with WebGPU. The first run downloads the Qwen model.</p>
-                ) : <>
-                  <label htmlFor="ollama-model">Ollama model</label>
-                  <input id="ollama-model" value={model} disabled={!!busy}
-                    onChange={(event) => setModel(event.target.value)} />
+                <label htmlFor="llm-provider">LLM provider</label>
+                <select id="llm-provider" value={provider} disabled={!!busy}
+                  onChange={(event) => setProvider(event.target.value === "cloud" ? "cloud" : "local")}>
+                  <option value="local">{staticSimulation ? "On-device WebLLM" : "Local Ollama"}</option>
+                  <option value="cloud">{staticSimulation ? "Cloud LLM with your API key" : "Cloud LLM via FastAPI"}</option>
+                </select>
+                {staticSimulation && provider === "cloud" && <>
+                  <label htmlFor="cloud-url">Provider API base URL (MKTSIM_CLOUD_LLM_URL)</label>
+                  <input id="cloud-url" type="url" value={cloudUrl} disabled={!!busy}
+                    placeholder="https://provider.example/v1" onChange={(event) => setCloudUrl(event.target.value)} />
+                  <label htmlFor="cloud-key">Provider API key (MKTSIM_CLOUD_LLM_API_KEY)</label>
+                  <input id="cloud-key" ref={cloudKey} type="password" autoComplete="off" disabled={!!busy} />
+                  <p className="muted">Use a provider you trust that allows browser requests from this site. Your browser sends the key and buyer data directly to that provider.</p>
                 </>}
+                {(!staticSimulation || provider === "cloud") && <>
+                  <label htmlFor="llm-model">{provider === "cloud" ? "Cloud model ID" : "Ollama model"}</label>
+                  <input id="llm-model" value={model} disabled={!!busy}
+                    onChange={(event) => (provider === "cloud" ? setCloudModel : setOllamaModel)(event.target.value)} />
+                </>}
+                {staticSimulation && provider === "local" && <p className="muted">Runs on this device with WebGPU. The first run downloads the Qwen model.</p>}
+                {!staticSimulation && provider === "cloud" && <p className="muted">Buyer profiles and model observations are sent to the server’s configured provider.</p>}
                 <p className="muted">Use up to 5,000 possible buyer decisions. Try setting rounds to 2. Live mode requests up to 10 model decisions per run.</p>
               </>}
           </div>
           <div className="actions">
             <button type="button" disabled={!!busy} onClick={() => void act("example")}>Load example</button>
-            <button type="button" className="primary" disabled={!!busy || !draft.trim() || (!staticSimulation && mode !== "rules" && !model.trim())}
+            <button type="button" className="primary" disabled={!!busy || !draft.trim() || ((!staticSimulation || provider === "cloud") && mode !== "rules" && !model.trim())}
               onClick={() => void act("simulate")}>Simulate</button>
           </div>
           {busy && <p role="status">{progress || (busy === "simulate" ? "Running simulation…" : "Loading scenario…")}</p>}
@@ -157,13 +186,14 @@ export default function Home() {
                 {" "}Fallback rate: {formatMetric(comparison.fallback_rate, "ratio")} ·
                 {" "}{formatMetric(comparison.elapsed_seconds, "count")} seconds
               </p>
+              {comparison.provider_error && <p role="alert" className="error">{comparison.provider_error}</p>}
               <button type="button" onClick={downloadTrace}>Download decision trace</button>
             </div>
           )}
           {results.map((result, index) =>
             <div className="run" key={index}>
               <h3>{result.experiment.scenario.name}</h3>
-              <p className="muted">{(comparison ? [staticSimulation ? "Browser LLM buyer policy" : "Ollama buyer policy", "Rule-based baseline"] : ["Latest run", "Previous run"])[index]} · {result.experiment.rounds} {result.experiment.rounds === 1 ? "round" : "rounds"} · seed {result.experiment.seed}</p>
+              <p className="muted">{(comparison ? [comparisonLabel, "Rule-based baseline"] : ["Latest run", "Previous run"])[index]} · {result.experiment.rounds} {result.experiment.rounds === 1 ? "round" : "rounds"} · seed {result.experiment.seed}</p>
               <div className="metrics">{result.distributions.map((series) =>
                 <MetricCard key={series.metric.name} series={series} />)}</div>
             </div>)}

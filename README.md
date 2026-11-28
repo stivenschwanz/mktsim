@@ -116,10 +116,44 @@ timeout. Set `MKTSIM_OLLAMA_URL` on the API process to override
 
 ## Browser LLM on GitHub Pages
 
-Select **Browser LLM-generated rules** or **Live browser LLM decisions**
-under **Buyer behavior**. The rule-based mode remains available. Browser LLM
+Select **LLM-generated rules** or **Live LLM decisions**
+under **Buyer behavior**, then choose **On-device WebLLM**. The rule-based mode remains available. Browser LLM
 mode requires WebGPU and downloads the Qwen2.5 0.5B model and runtime assets
 on the first run. Inference runs in the browser. FastAPI, Ollama, and API keys
 are unnecessary for the static site. Browser traces are specific to the
 browser engine. The FastAPI replay endpoint accepts traces from the Python
 engine.
+
+## Cloud LLM through FastAPI
+
+Configure the FastAPI process with `MKTSIM_CLOUD_LLM_URL`, the provider's
+OpenAI-compatible HTTPS API base URL including its version prefix, and
+`MKTSIM_CLOUD_LLM_API_KEY`, a server-side bearer token. For example, the
+OpenAI API base URL is `https://api.openai.com/v1`. Choose a model that
+supports Chat Completions JSON mode and the `max_tokens` parameter.
+Keep the token in your server's secret configuration.
+
+In the FastAPI-backed web app, choose **LLM-generated rules** or **Live LLM
+decisions**, choose **Cloud LLM via FastAPI**, and enter your provider's model
+ID. API callers can set `"provider": "cloud"` in the existing
+`POST /simulate/llm` JSON payload. Requests that omit it still use Ollama.
+Cloud calls send buyer profile text and, for live decisions, buyer observations
+to the configured provider. Provider charges may apply. Decision validation,
+call limits, rule-based fallbacks, and trace replay also apply to cloud runs.
+
+On GitHub Pages the frontend uses on-device WebLLM. To offer cloud inference
+to other users, serve the FastAPI-backed app and restrict access to its API
+before exposing an endpoint that uses your provider credentials.
+
+### Bring your own API key on GitHub Pages
+
+Choose **LLM-generated rules** or **Live LLM decisions**, then select **Cloud
+LLM with your API key**. Enter the provider's HTTPS API base URL (including
+any version prefix), your key, and the model ID. The provider must support
+OpenAI-compatible Chat Completions JSON mode, the `max_tokens` parameter,
+and CORS for requests from the Pages site with `Authorization` and
+`Content-Type` headers. Provider charges may apply.
+
+The browser keeps the key in the password field while the cloud option is
+open. Requests go directly to the provider. MktSim keeps the key out of
+persistent browser storage, simulation results, and downloaded traces.
