@@ -65,3 +65,22 @@ pnpm build
 FastAPI, Pydantic e Next.js com React implementam a API tipada, a validação
 dos cenários e a interface. Ruff, mypy, pytest, ESLint e TypeScript verificam
 o código. Os lockfiles registram as versões usadas pelos dois projetos.
+
+## GitHub Pages
+
+O workflow de Pages exporta a interface como arquivos estáticos. Selecione
+**GitHub Actions** como fonte em **Settings → Pages** para habilitar o deploy.
+No site estático, as simulações são executadas no navegador. Essa versão usa
+as mesmas regras do cenário e um gerador aleatório próprio. Uma mesma semente
+reproduz os resultados dentro de cada versão, mas os resultados individuais
+podem diferir entre o navegador e a API Python.
+
+Para gerar a versão estática localmente, instale as dependências de `web/` e
+execute o seguinte comando nesse diretório.
+
+```sh
+NEXT_PUBLIC_STATIC_SIMULATION=1 PAGES_BASE_PATH=/mktsim pnpm build
+```
+
+O resultado fica em `web/out/`. Para servir a partir da raiz de um domínio,
+omita `PAGES_BASE_PATH`.

@@ -4,6 +4,11 @@ import { useState } from "react";
 import { type Distribution, type Result, formatMetric, histogram } from "./results";
 
 async function request(operation: string, body?: string) {
+  if (process.env.NEXT_PUBLIC_STATIC_SIMULATION === "1") {
+    if (operation === "example") return (await import("./example.json")).default;
+    const { simulateInBrowser } = await import("./browser-simulation");
+    return simulateInBrowser(JSON.parse(body ?? ""));
+  }
   const response = await fetch("/api/kargueiro/" + operation, body === undefined ? undefined : {
     method: "POST",
     headers: { "Content-Type": "application/json" },
