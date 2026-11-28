@@ -1,4 +1,4 @@
-# Kargueiro
+# Market Simulator (MktSim)
 
 Simulador multiagente para avaliar modelos de negócio por Monte Carlo.
 
