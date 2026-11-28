@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 
-from kargueiro.scenarios.example import purchase_and_sale
-from kargueiro.scenarios.models import Experiment
-from kargueiro.simulation.experiment import Result, run
+from mktsim.scenarios.example import purchase_and_sale
+from mktsim.scenarios.models import Experiment
+from mktsim.simulation.experiment import Result, run
 
-app = FastAPI(title="Kargueiro")
+app = FastAPI(title="MktSim")
 
 
 @app.get("/example")

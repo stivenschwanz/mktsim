@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from random import Random
 
-from kargueiro.scenarios.models import MoneyRange, Scenario
+from mktsim.scenarios.models import MoneyRange, Scenario
 
 
 @dataclass

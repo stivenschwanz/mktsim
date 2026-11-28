@@ -1,9 +1,9 @@
 import pytest
 from pydantic import ValidationError
 
-from kargueiro.metrics.formulas import evaluate
-from kargueiro.scenarios.example import purchase_and_sale
-from kargueiro.scenarios.models import Experiment
+from mktsim.metrics.formulas import evaluate
+from mktsim.scenarios.example import purchase_and_sale
+from mktsim.scenarios.models import Experiment
 
 
 @pytest.mark.parametrize(

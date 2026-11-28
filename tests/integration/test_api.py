@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from kargueiro.api.main import app
+from mktsim.api.main import app
 
 client = TestClient(app)
 

@@ -9,7 +9,7 @@ async function request(operation: string, body?: string) {
     const { simulateInBrowser } = await import("./browser-simulation");
     return simulateInBrowser(JSON.parse(body ?? ""));
   }
-  const response = await fetch("/api/kargueiro/" + operation, body === undefined ? undefined : {
+  const response = await fetch("/api/mktsim/" + operation, body === undefined ? undefined : {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body,
@@ -78,7 +78,7 @@ export default function Home() {
 
   return (
     <main>
-      <header><p className="brand">KARGUEIRO</p><h1>Market Simulation</h1></header>
+      <header><p className="brand">MKTSIM</p><h1>Market Simulation</h1></header>
       <div className="workspace">
         <section className="editor" aria-labelledby="editor-title">
           <h2 id="editor-title">Scenario</h2>

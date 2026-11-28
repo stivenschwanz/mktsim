@@ -1,10 +1,10 @@
 from collections import Counter
 from random import Random
 
-from kargueiro.scenarios.example import purchase_and_sale
-from kargueiro.scenarios.models import Experiment
-from kargueiro.simulation.experiment import run
-from kargueiro.simulation.market import simulate_round
+from mktsim.scenarios.example import purchase_and_sale
+from mktsim.scenarios.models import Experiment
+from mktsim.simulation.experiment import run
+from mktsim.simulation.market import simulate_round
 
 
 def test_market_respects_stock_and_one_purchase_per_buyer() -> None:

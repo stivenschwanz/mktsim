@@ -1,5 +1,5 @@
-from kargueiro.scenarios.example import purchase_and_sale
-from kargueiro.simulation.experiment import run
+from mktsim.scenarios.example import purchase_and_sale
+from mktsim.simulation.experiment import run
 
 if __name__ == "__main__":
     print(

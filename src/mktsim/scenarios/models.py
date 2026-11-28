@@ -3,7 +3,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-from kargueiro.metrics.formulas import validate_formula
+from mktsim.metrics.formulas import validate_formula
 
 Money = Annotated[Decimal, Field(ge=0, le=1_000_000, decimal_places=2)]
 Count = Annotated[int, Field(ge=1, le=500)]

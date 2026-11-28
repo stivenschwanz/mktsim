@@ -3,9 +3,9 @@ from statistics import fmean
 
 from pydantic import BaseModel
 
-from kargueiro.metrics.formulas import evaluate
-from kargueiro.scenarios.models import Experiment, Metric
-from kargueiro.simulation.market import simulate_round
+from mktsim.metrics.formulas import evaluate
+from mktsim.scenarios.models import Experiment, Metric
+from mktsim.simulation.market import simulate_round
 
 
 class Distribution(BaseModel):

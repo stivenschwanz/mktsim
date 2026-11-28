@@ -1,4 +1,4 @@
-from kargueiro.scenarios.models import Experiment
+from mktsim.scenarios.models import Experiment
 
 
 def purchase_and_sale() -> Experiment:

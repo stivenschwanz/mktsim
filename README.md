@@ -28,7 +28,7 @@ pnpm dev
 Select **Load example**, edit the JSON as needed, and select **Simulate**.
 The page keeps the two most recent runs while it is open.
 The Next.js server uses the API at `http://127.0.0.1:8000` by default.
-Set `KARGUEIRO_API_URL` in the Next.js process to use a different address.
+Set `MKTSIM_API_URL` in the Next.js process to use a different address.
 The API serves the example at `GET /example` and accepts experiments at
 `POST /simulate`. Each simulation response includes the scenario, seed, and samples.
 
