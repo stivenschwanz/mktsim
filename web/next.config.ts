@@ -8,6 +8,7 @@ const config: NextConfig = process.env.NEXT_PUBLIC_STATIC_SIMULATION === "1"
         return [
           { source: "/api/mktsim/example", destination: api + "/example" },
           { source: "/api/mktsim/simulate", destination: api + "/simulate" },
+          { source: "/api/mktsim/simulate/llm", destination: api + "/simulate/llm" },
         ];
       },
     };

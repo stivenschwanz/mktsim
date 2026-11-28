@@ -3,8 +3,20 @@
 import { useState } from "react";
 import { type Distribution, type Result, formatMetric, histogram } from "./results";
 
+const staticSimulation = process.env.NEXT_PUBLIC_STATIC_SIMULATION === "1";
+
+type Comparison = {
+  baseline: Result;
+  simulation: Result;
+  trace: unknown;
+  model_calls: number;
+  failed_model_calls: number;
+  fallback_rate: number;
+  elapsed_seconds: number;
+};
+
 async function request(operation: string, body?: string) {
-  if (process.env.NEXT_PUBLIC_STATIC_SIMULATION === "1") {
+  if (staticSimulation) {
     if (operation === "example") return (await import("./example.json")).default;
     const { simulateInBrowser } = await import("./browser-simulation");
     return simulateInBrowser(JSON.parse(body ?? ""));
@@ -52,6 +64,21 @@ export default function Home() {
   const [results, setResults] = useState<Result[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [mode, setMode] = useState("rules");
+  const [model, setModel] = useState("qwen2.5:1.5b");
+  const [comparison, setComparison] = useState<Comparison>();
+
+  function downloadTrace() {
+    if (!comparison) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(comparison.trace, null, 2)], {
+      type: "application/json",
+    }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "mktsim-decision-trace.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   async function act(operation: "example" | "simulate") {
     setBusy(operation);
@@ -66,8 +93,17 @@ export default function Home() {
         } catch {
           throw new Error("The scenario contains invalid JSON.");
         }
-        const result: Result = await request(operation, JSON.stringify(experiment));
-        setResults((previous) => [result, ...previous].slice(0, 2));
+        if (!staticSimulation && mode !== "rules") {
+          const result: Comparison = await request("simulate/llm", JSON.stringify({
+            experiment, mode, model: model.trim(),
+          }));
+          setComparison(result);
+          setResults([result.simulation, result.baseline]);
+        } else {
+          const result: Result = await request(operation, JSON.stringify(experiment));
+          setResults((previous) => [result, ...(comparison ? [] : previous)].slice(0, 2));
+          setComparison(undefined);
+        }
       }
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "An unexpected error occurred.");
@@ -85,9 +121,26 @@ export default function Home() {
           <label htmlFor="scenario">JSON configuration</label>
           <textarea id="scenario" value={draft} onChange={(event) => setDraft(event.target.value)}
             placeholder="Load the buying and selling example or paste your own scenario." spellCheck={false} />
+          {!staticSimulation && (
+            <div className="behavior">
+              <label htmlFor="buyer-behavior">Buyer behavior</label>
+              <select id="buyer-behavior" value={mode} disabled={!!busy}
+                onChange={(event) => setMode(event.target.value)}>
+                <option value="rules">Rule-based</option>
+                <option value="generated">Ollama-generated rules</option>
+                <option value="live">Live Ollama decisions</option>
+              </select>
+              {mode !== "rules" && <>
+                <label htmlFor="ollama-model">Ollama model</label>
+                <input id="ollama-model" value={model} disabled={!!busy}
+                  onChange={(event) => setModel(event.target.value)} />
+                <p className="muted">Use up to 5,000 possible buyer decisions. Live mode requests up to 10 model decisions per run.</p>
+              </>}
+            </div>
+          )}
           <div className="actions">
             <button type="button" disabled={!!busy} onClick={() => void act("example")}>Load example</button>
-            <button type="button" className="primary" disabled={!!busy || !draft.trim()}
+            <button type="button" className="primary" disabled={!!busy || !draft.trim() || (mode !== "rules" && !model.trim())}
               onClick={() => void act("simulate")}>Simulate</button>
           </div>
           {busy && <p role="status">{busy === "simulate" ? "Running simulation…" : "Loading scenario…"}</p>}
@@ -96,10 +149,20 @@ export default function Home() {
         <section className="output" aria-labelledby="results-title" aria-live="polite">
           <h2 id="results-title">Results</h2>
           {results.length === 0 && <p className="empty">Run a scenario to see distributions and percentiles.</p>}
+          {comparison && (
+            <div className="run">
+              <p className="muted">
+                Model calls: {comparison.model_calls} · Failed calls: {comparison.failed_model_calls} ·
+                {" "}Fallback rate: {formatMetric(comparison.fallback_rate, "ratio")} ·
+                {" "}{formatMetric(comparison.elapsed_seconds, "count")} seconds
+              </p>
+              <button type="button" onClick={downloadTrace}>Download decision trace</button>
+            </div>
+          )}
           {results.map((result, index) =>
             <div className="run" key={index}>
               <h3>{result.experiment.scenario.name}</h3>
-              <p className="muted">{index === 0 ? "Latest run" : "Previous run"} · {result.experiment.rounds} {result.experiment.rounds === 1 ? "round" : "rounds"} · seed {result.experiment.seed}</p>
+              <p className="muted">{(comparison ? ["Ollama buyer policy", "Rule-based baseline"] : ["Latest run", "Previous run"])[index]} · {result.experiment.rounds} {result.experiment.rounds === 1 ? "round" : "rounds"} · seed {result.experiment.seed}</p>
               <div className="metrics">{result.distributions.map((series) =>
                 <MetricCard key={series.metric.name} series={series} />)}</div>
             </div>)}

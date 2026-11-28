@@ -51,3 +51,14 @@ def test_example_is_reproducible() -> None:
             <= series.p95
             <= max(series.samples)
         )
+
+
+def test_buyer_policy_cannot_spend_above_budget() -> None:
+    data = purchase_and_sale().model_dump()
+    scenario = data["scenario"]
+    scenario["buyers"].update(count=1, willingness_to_pay={"minimum": 1, "maximum": 1})
+    scenario["sellers"].update(count=1, asking_price={"minimum": 2, "maximum": 2})
+    experiment = Experiment.model_validate(data)
+    result = simulate_round(experiment.scenario, Random(42), lambda _: "buy")
+    assert result.attempts == experiment.scenario.rules.steps
+    assert not result.sales

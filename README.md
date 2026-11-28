@@ -85,3 +85,31 @@ NEXT_PUBLIC_STATIC_SIMULATION=1 PAGES_BASE_PATH=/mktsim pnpm build
 
 The output is written to `web/out/`. Omit `PAGES_BASE_PATH` to serve the site
 from the root of a domain.
+
+## Local Ollama buyer policies
+
+Start Ollama and pull a model, for example `ollama pull qwen2.5:1.5b`. With the
+local API and Next.js running, load the example, reduce `rounds` (try `2`),
+and choose a buyer behavior in the web interface.
+
+- **Ollama-generated rules** calls the model once for the buyer profile. It
+  selects a spending limit as a percentage of each buyer's sampled budget
+  and can set the step at which buyers stop looking for an affordable offer.
+- **Live Ollama decisions** asks the model whether a buyer should buy, wait,
+  or exit. The UI allows up to 10 calls per run. Remaining decisions use the
+  rule-based policy. Invalid replies, unavailable inference, and attempts to
+  buy above budget also fall back to that policy.
+
+Sellers retain their sampled asking prices. The comparison pairs the model
+policy with a rule-based baseline using the same starting populations and
+prices in each round. Live responses may vary between runs. Download the
+decision trace and submit it as JSON to `POST /simulate/replay` to reproduce
+the simulation without Ollama.
+
+The API accepts LLM runs at `POST /simulate/llm` with a JSON object containing
+`experiment` (the usual simulation payload), `mode` (`generated` or `live`),
+`model`, and optional `max_calls` (1–50, default 10). LLM runs accept at
+most 5,000 possible buyer decisions. The server stops scheduling model
+calls after approximately 25 seconds. Each call has a five-second network
+timeout. Set `MKTSIM_OLLAMA_URL` on the API process to override
+`http://127.0.0.1:11434`. GitHub Pages uses the browser's rule-based simulator.

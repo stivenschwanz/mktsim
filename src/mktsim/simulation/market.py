@@ -2,6 +2,13 @@ from dataclasses import dataclass
 from random import Random
 
 from mktsim.scenarios.models import MoneyRange, Scenario
+from mktsim.simulation.policies import (
+    BuyerObservation,
+    BuyerPolicy,
+    SellerPolicy,
+    affordability_policy,
+    fixed_price,
+)
 
 
 @dataclass
@@ -29,7 +36,12 @@ def sample_price(rng: Random, prices: MoneyRange) -> int:
     return rng.randint(int(prices.minimum * 100), int(prices.maximum * 100))
 
 
-def simulate_round(scenario: Scenario, rng: Random) -> Round:
+def simulate_round(
+    scenario: Scenario,
+    rng: Random,
+    buyer_policy: BuyerPolicy = affordability_policy,
+    seller_policy: SellerPolicy = fixed_price,
+) -> Round:
     buyers = [
         (buyer_id, sample_price(rng, scenario.buyers.willingness_to_pay))
         for buyer_id in range(scenario.buyers.count)
@@ -37,7 +49,7 @@ def simulate_round(scenario: Scenario, rng: Random) -> Round:
     sellers = [
         Seller(
             seller_id,
-            sample_price(rng, scenario.sellers.asking_price),
+            seller_policy(sample_price(rng, scenario.sellers.asking_price)),
             scenario.sellers.units_per_seller,
         )
         for seller_id in range(scenario.sellers.count)
@@ -57,7 +69,19 @@ def simulate_round(scenario: Scenario, rng: Random) -> Round:
             index = rng.randrange(len(sellers)) if random_matching else len(sellers) - 1
             seller = sellers[index]
             result.attempts += 1
-            if maximum < seller.price_cents:
+            action = buyer_policy(
+                BuyerObservation(
+                    buyer_id,
+                    seller.seller_id,
+                    step,
+                    scenario.rules.steps,
+                    maximum,
+                    seller.price_cents,
+                )
+            )
+            if action == "exit":
+                continue
+            if action != "buy" or maximum < seller.price_cents:
                 remaining.append((buyer_id, maximum))
                 continue
             result.sales.append(

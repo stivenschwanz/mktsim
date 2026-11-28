@@ -35,3 +35,12 @@ button:disabled { opacity: .45; cursor: default; }
 dd { margin: 0; }
 .error { white-space: pre-wrap; color: #ffbcae; }
 @media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } }
+.behavior input, .behavior select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #101c18;
+  color: var(--ink);
+  font: inherit;
+}

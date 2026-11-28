@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from mktsim.metrics.formulas import evaluate
 from mktsim.scenarios.models import Experiment, Metric
 from mktsim.simulation.market import simulate_round
+from mktsim.simulation.policies import BuyerPolicy, affordability_policy
 
 
 class Distribution(BaseModel):
@@ -29,12 +30,18 @@ def percentile(ordered: list[float], fraction: float) -> float:
     return ordered[lower] + (position - lower) * (ordered[upper] - ordered[lower])
 
 
-def run(experiment: Experiment) -> Result:
+def run(
+    experiment: Experiment,
+    buyer_policy: BuyerPolicy = affordability_policy,
+    *,
+    paired_rounds: bool = False,
+) -> Result:
     rng = Random(experiment.seed)
     metrics = experiment.scenario.metrics
     values: list[list[float]] = [[] for _ in metrics]
     for _ in range(experiment.rounds):
-        result = simulate_round(experiment.scenario, rng)
+        round_rng = Random(rng.getrandbits(64)) if paired_rounds else rng
+        result = simulate_round(experiment.scenario, round_rng, buyer_policy)
         totals = {
             "COUNT(attempts)": float(result.attempts),
             "COUNT(sales)": float(len(result.sales)),
