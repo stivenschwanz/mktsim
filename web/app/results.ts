@@ -18,7 +18,7 @@ export function formatMetric(value: number, unit: Unit) {
     unit === "BRL"
       ? { style: "currency", currency: "BRL" }
       : { style: unit === "ratio" ? "percent" : "decimal", maximumFractionDigits: 2 };
-  return new Intl.NumberFormat("pt-BR", options).format(value);
+  return new Intl.NumberFormat("en-US", options).format(value);
 }
 
 export function histogram(samples: number[], buckets = 12) {

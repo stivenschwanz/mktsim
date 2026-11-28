@@ -8,7 +8,7 @@ _FORMULA = re.compile(rf"{_ATOM}(?: / {_ATOM})?")
 def validate_formula(formula: str) -> str:
     if not _FORMULA.fullmatch(formula):
         raise ValueError(
-            "Use COUNT(attempts), COUNT(sales) ou SUM(sales.price), com divisão opcional."
+            "Use COUNT(attempts), COUNT(sales), or SUM(sales.price), with optional division."
         )
     return formula
 

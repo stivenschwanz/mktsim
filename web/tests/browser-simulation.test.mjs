@@ -26,6 +26,6 @@ test("unsupported metric formulas are rejected", () => {
   const input = structuredClone(example);
   for (const formula of ["COUNT(other)", "COUNT(sales)\n"]) {
     input.scenario.metrics[0].formula = formula;
-    assert.throws(() => simulateInBrowser(input), /Fórmula inválida/);
+    assert.throws(() => simulateInBrowser(input), /Invalid formula/);
   }
 });

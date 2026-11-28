@@ -20,7 +20,7 @@ class MoneyRange(Specification):
     @model_validator(mode="after")
     def ordered(self) -> Self:
         if self.minimum > self.maximum:
-            raise ValueError("O mínimo deve ser menor ou igual ao máximo.")
+            raise ValueError("The minimum must be less than or equal to the maximum.")
         return self
 
 
@@ -58,7 +58,7 @@ class Scenario(Specification):
     @model_validator(mode="after")
     def unique_metric_names(self) -> Self:
         if len({metric.name for metric in self.metrics}) != len(self.metrics):
-            raise ValueError("Os nomes das métricas devem ser únicos.")
+            raise ValueError("Metric names must be unique.")
         return self
 
 
@@ -74,5 +74,5 @@ class Experiment(Specification):
             scenario.buyers.count * scenario.rules.steps + scenario.sellers.count
         )
         if work > 4_000_000:
-            raise ValueError("Reduza as rodadas, os passos ou o tamanho da população.")
+            raise ValueError("Reduce the number of rounds, steps, or agents.")
         return self

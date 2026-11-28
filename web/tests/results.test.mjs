@@ -11,5 +11,5 @@ test("constant distributions use a single bucket", () => {
 });
 
 test("conversion displays as a localized percentage", () => {
-  assert.equal(formatMetric(0.251, "ratio"), "25,1%");
+  assert.equal(formatMetric(0.251, "ratio"), "25.1%");
 });

@@ -12,14 +12,14 @@ from kargueiro.scenarios.models import Experiment
 def test_rejects_unsupported_formula(formula: str) -> None:
     data = purchase_and_sale().model_dump()
     data["scenario"]["metrics"][0]["formula"] = formula
-    with pytest.raises(ValidationError, match="divisão opcional"):
+    with pytest.raises(ValidationError, match="optional division"):
         Experiment.model_validate(data)
 
 
 def test_rejects_inverted_range() -> None:
     data = purchase_and_sale().model_dump()
     data["scenario"]["buyers"]["willingness_to_pay"]["maximum"] = 10
-    with pytest.raises(ValidationError, match="mínimo"):
+    with pytest.raises(ValidationError, match="minimum"):
         Experiment.model_validate(data)
 
 

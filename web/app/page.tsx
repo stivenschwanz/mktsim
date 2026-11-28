@@ -20,7 +20,7 @@ async function request(operation: string, body?: string) {
       ? data.detail.map((issue: { loc: Array<string | number>; msg: string }) =>
           issue.loc.slice(1).join(".") + " — " + issue.msg).join("\n")
       : data.detail;
-    throw new Error(message || "A solicitação falhou.");
+    throw new Error(message || "The request failed.");
   }
   return data;
 }
@@ -33,14 +33,14 @@ function MetricCard({ series }: { series: Distribution }) {
     <article className="metric">
       <h4>{series.metric.name}</h4>
       <div className="mean">{format(series.mean)}</div>
-      <span className="muted">Média por rodada</span>
-      <div className="histogram" role="img" aria-label={"Distribuição de " + series.metric.name}>
+      <span className="muted">Average per round</span>
+      <div className="histogram" role="img" aria-label={"Distribution of " + series.metric.name}>
         {counts.map((count, index) =>
-          <span key={index} style={{ height: (count / peak) * 100 + "%" }} title={count + " rodadas"} />)}
+          <span key={index} style={{ height: (count / peak) * 100 + "%" }} title={count === 1 ? "1 round" : count + " rounds"} />)}
       </div>
       <div className="axis"><span>{format(min)}</span><span>{format(max)}</span></div>
       <dl className="percentiles">
-        {([["P05", series.p05], ["Mediana", series.p50], ["P95", series.p95]] as const).map(([label, value]) =>
+        {([["P05", series.p05], ["Median", series.p50], ["P95", series.p95]] as const).map(([label, value]) =>
           <div key={label}><dt>{label}</dt><dd>{format(value)}</dd></div>)}
       </dl>
     </article>
@@ -64,13 +64,13 @@ export default function Home() {
         try {
           experiment = JSON.parse(draft);
         } catch {
-          throw new Error("O cenário contém JSON inválido.");
+          throw new Error("The scenario contains invalid JSON.");
         }
         const result: Result = await request(operation, JSON.stringify(experiment));
         setResults((previous) => [result, ...previous].slice(0, 2));
       }
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Falha inesperada.");
+      setError(problem instanceof Error ? problem.message : "An unexpected error occurred.");
     } finally {
       setBusy("");
     }
@@ -78,28 +78,28 @@ export default function Home() {
 
   return (
     <main>
-      <header><p className="brand">KARGUEIRO</p><h1>Simulação de mercado</h1></header>
+      <header><p className="brand">KARGUEIRO</p><h1>Market Simulation</h1></header>
       <div className="workspace">
         <section className="editor" aria-labelledby="editor-title">
-          <h2 id="editor-title">Cenário</h2>
-          <label htmlFor="scenario">Configuração em JSON</label>
+          <h2 id="editor-title">Scenario</h2>
+          <label htmlFor="scenario">JSON configuration</label>
           <textarea id="scenario" value={draft} onChange={(event) => setDraft(event.target.value)}
-            placeholder="Carregue o exemplo de compra e venda ou cole seu cenário." spellCheck={false} />
+            placeholder="Load the buying and selling example or paste your own scenario." spellCheck={false} />
           <div className="actions">
-            <button type="button" disabled={!!busy} onClick={() => void act("example")}>Carregar exemplo</button>
+            <button type="button" disabled={!!busy} onClick={() => void act("example")}>Load example</button>
             <button type="button" className="primary" disabled={!!busy || !draft.trim()}
-              onClick={() => void act("simulate")}>Simular</button>
+              onClick={() => void act("simulate")}>Simulate</button>
           </div>
-          {busy && <p role="status">{busy === "simulate" ? "Simulando…" : "Carregando cenário…"}</p>}
+          {busy && <p role="status">{busy === "simulate" ? "Running simulation…" : "Loading scenario…"}</p>}
           {error && <p role="alert" className="error">{error}</p>}
         </section>
         <section className="output" aria-labelledby="results-title" aria-live="polite">
-          <h2 id="results-title">Resultados</h2>
-          {results.length === 0 && <p className="empty">Execute um cenário para ver as distribuições e os percentis.</p>}
+          <h2 id="results-title">Results</h2>
+          {results.length === 0 && <p className="empty">Run a scenario to see distributions and percentiles.</p>}
           {results.map((result, index) =>
             <div className="run" key={index}>
               <h3>{result.experiment.scenario.name}</h3>
-              <p className="muted">{index === 0 ? "Última execução" : "Execução anterior"} · {result.experiment.rounds} rodadas · semente {result.experiment.seed}</p>
+              <p className="muted">{index === 0 ? "Latest run" : "Previous run"} · {result.experiment.rounds} {result.experiment.rounds === 1 ? "round" : "rounds"} · seed {result.experiment.seed}</p>
               <div className="metrics">{result.distributions.map((series) =>
                 <MetricCard key={series.metric.name} series={series} />)}</div>
             </div>)}

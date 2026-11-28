@@ -5,15 +5,15 @@ const count = z.number().int().min(1).max(500);
 const money = z.union([z.number(), z.string().regex(/^\d+(?:\.\d+)?$/).transform(Number)])
   .pipe(z.number().min(0).max(1_000_000))
   .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8,
-    "Use até duas casas decimais.");
+    "Use up to two decimal places.");
 const range = z.strictObject({ minimum: money, maximum: money })
-  .refine(({ minimum, maximum }) => minimum <= maximum, "O mínimo deve ser menor ou igual ao máximo.");
+  .refine(({ minimum, maximum }) => minimum <= maximum, "The minimum must be less than or equal to the maximum.");
 const profile = { description: z.string().min(1).max(300), count };
 const atom = String.raw`(?:COUNT\((?:attempts|sales)\)|SUM\(sales\.price\))`;
 const metric = z.strictObject({
   name: z.string().min(1).max(60),
   unit: z.enum(["BRL", "ratio", "count"]),
-  formula: z.string().regex(new RegExp(`^${atom}(?: / ${atom})?(?![\\s\\S])`), "Fórmula inválida."),
+  formula: z.string().regex(new RegExp(`^${atom}(?: / ${atom})?(?![\\s\\S])`), "Invalid formula."),
 });
 const experiment = z.strictObject({
   rounds: z.number().int().min(1).max(1000).default(200),
@@ -28,12 +28,12 @@ const experiment = z.strictObject({
     }),
     metrics: z.array(metric).min(1).max(12).refine(
       (metrics) => new Set(metrics.map(({ name }) => name)).size === metrics.length,
-      "Os nomes das métricas devem ser únicos.",
+      "Metric names must be unique.",
     ),
   }),
 }).refine(({ scenario, rounds }) =>
   rounds * (scenario.buyers.count * scenario.rules.steps + scenario.sellers.count) <= 4_000_000,
-  "Reduza as rodadas, os passos ou o tamanho da população.");
+  "Reduce the number of rounds, steps, or agents.");
 
 function randomIndex(seed: number) {
   // Park–Miller generator with a nonzero initial state and safe integer arithmetic.
